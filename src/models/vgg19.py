@@ -36,7 +36,7 @@ class VGG19_CBAM_Blocks(nn.Module):
         self,
         features: nn.Sequential,
         num_classes: int = 10,
-        cbam_blocks=(False, True, True, True, True),
+        cbam_blocks=(False, False, False, False,False),
     ):
         """
         Args:
@@ -62,19 +62,31 @@ class VGG19_CBAM_Blocks(nn.Module):
         self.cbam4 = cbam.CBAM(_get_block_out_channels(self.block4)) if cbam_blocks[3] else None
         self.cbam5 = cbam.CBAM(_get_block_out_channels(self.block5)) if cbam_blocks[4] else None
 
-        # VGG19 마지막 특성맵 채널은 512
-        self.avgpool = nn.AdaptiveAvgPool2d((7, 7))
+        # # VGG19 마지막 특성맵 채널은 512
+        # self.avgpool = nn.AdaptiveAvgPool2d((7, 7))
 
-        # classifier는 VGG19와 같은 구조 유지
+        # # # classifier는 VGG19와 같은 구조 유지
+        # # self.classifier = nn.Sequential(
+        # #     nn.Linear(512 * 7 * 7, 4096),
+        # #     nn.ReLU(True),
+        # #     nn.Dropout(),
+        # #     nn.Linear(4096, 4096),
+        # #     nn.ReLU(True),
+        # #     nn.Dropout(),
+        # #     nn.Linear(4096, num_classes),
+        # # )
+
+        self.avgpool = nn.AdaptiveAvgPool2d((1,1))
+
         self.classifier = nn.Sequential(
-            nn.Linear(512 * 7 * 7, 4096),
+            nn.Flatten(),
+            nn.Linear(512, 256,),
+            nn.BatchNorm1d(256),
             nn.ReLU(True),
-            nn.Dropout(),
-            nn.Linear(4096, 4096),
-            nn.ReLU(True),
-            nn.Dropout(),
-            nn.Linear(4096, num_classes),
+            nn.Dropout(0.6),
+            nn.Linear(256, num_classes),
         )
+        
 
     def forward(self, x):
         x = self.block1(x)
@@ -106,7 +118,7 @@ class VGG19_CBAM_Blocks(nn.Module):
 def get_model_vgg19(
     num_classes: int = 10,
     pretrained: bool = True,
-    cbam_blocks=(False, False, True, True, True),
+    cbam_blocks=(False, False, False, False, False),
 ):
     """
     Args:
@@ -115,9 +127,9 @@ def get_model_vgg19(
         cbam_blocks: 각 block 뒤 CBAM 적용 여부
     """
     if pretrained:
-        backbone = models.vgg19(weights=models.VGG19_Weights.IMAGENET1K_V1)
+        backbone = models.vgg19_bn(weights=models.VGG19_BN_Weights.IMAGENET1K_V1)
     else:
-        backbone = models.vgg19(weights=None)
+        backbone = models.vgg19_bn(weights=None)
 
     model = VGG19_CBAM_Blocks(
         features=backbone.features,
@@ -145,7 +157,7 @@ def print_vgg_cbam_structure(model: VGG19_CBAM_Blocks):
 
 if __name__ == "__main__":
     m = get_model_vgg19(num_classes=10, pretrained=True,
-                  cbam_blocks=(False, True, True, True, True))
+                  cbam_blocks=(False, False,False,False,False))
     x = torch.randn(2, 3, 480, 480)
     y = m(x)
     print("input:", x.shape)

@@ -15,15 +15,22 @@ data/
 
 # Checkpoints and logs
 checkpoints/
+checkpoints_*/
 logs/
 *.pth
 *.pt
+*.log
 
 # Output files
 submission.csv
 *_submission.csv
 outputs/
 crop_visualization/
+
+# Visualization outputs
+*.png
+gradcam_*/
+augmentation_*.png
 
 # IDE
 .vscode/
